@@ -10,6 +10,7 @@ urlpatterns = [
         name="complaint-photo",
     ),
     path("api/complaints/", views.ComplaintListCreateView.as_view(), name="complaint-list-create"),
+    path("api/complaints/summary/", views.ComplaintSummaryView.as_view(), name="complaint-summary"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/register/", views.RegistrationView.as_view(), name="register"),

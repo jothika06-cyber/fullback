@@ -6,7 +6,7 @@ from .models import Complaint, UserProfile
 
 User = get_user_model()
 
-class ComplaintSerializer(serializers.ModelSerializer):
+class ComplaintSerializer(serializers.ModelSerializer):   #handling input and output for Complaint model
     resident = serializers.CharField(source="resident.username", read_only=True)
     status = serializers.CharField(read_only=True)
     priority = serializers.CharField(read_only=True)
@@ -15,11 +15,20 @@ class ComplaintSerializer(serializers.ModelSerializer):
         model = Complaint
         fields = "__all__"
 
+    def validate(self, attrs):
+        latitude = attrs.get("latitude")
+        longitude = attrs.get("longitude")
+        if (latitude is None) != (longitude is None):
+            raise serializers.ValidationError(
+                "Provide both latitude and longitude, or leave both blank."
+            )
+        return attrs
 
-class RegistrationSerializer(serializers.ModelSerializer):
+
+class RegistrationSerializer(serializers.ModelSerializer): #handling input and output for User model during registration
     password = serializers.CharField(write_only=True, validators=[password_validation.validate_password])
 
-    class Meta:
+    class Meta: 
         model = User
         fields = ("username", "email", "password")
         extra_kwargs = {"email": {"required": False, "allow_blank": True}}

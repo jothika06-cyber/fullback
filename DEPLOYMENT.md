@@ -32,6 +32,27 @@ other residents receive 404. Frontend code must fetch the URL with its access
 token (then display the returned image, for example via a browser object URL);
 an ordinary `<img src="...">` request cannot attach the JWT header.
 
+## API overview
+
+All endpoints below require a bearer access token, except registration and token
+issuance/refresh.
+
+- `POST /api/register/` creates a resident account.
+- `POST /api/token/` and `POST /api/token/refresh/` issue and refresh JWTs.
+- `GET /api/me/` returns the signed-in user's name and role.
+- `GET, POST /api/complaints/` lists the signed-in resident's reports or, for
+  managers, all reports; `POST` creates a report. Lists support `search`,
+  `category`, `status`, `ordering`, `page`, and `page_size` query parameters.
+- `GET /api/complaints/summary/` returns total, status, and category counts for
+  managers only.
+- `PATCH /api/complaints/<id>/status/` lets managers update a report's status.
+- `GET /media/complaint_photos/<path>` streams an authorized report photo.
+
+Complaint submissions can include optional `latitude` and `longitude` values
+together; the frontend can capture them with browser geolocation or accept
+manual coordinates. Paginated complaint lists return `count`, `next`,
+`previous`, and `results`.
+
 Back up the PostgreSQL database and the media disk. Persistent disks are
 instance-local and constrain horizontal scaling; move media to private object
 storage before scaling the web service to multiple instances.

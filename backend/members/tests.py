@@ -111,8 +111,11 @@ class AccountAndComplaintFlowTests(APITestCase):
 
         listing = self.client.get(reverse("complaint-list-create"))
         self.assertEqual(listing.status_code, 200)
-        self.assertEqual(listing.data[0]["resident"], "resident")
-        self.assertEqual(listing.data[0]["description"], "The light has been out for a week.")
+        self.assertEqual(listing.data["results"][0]["resident"], "resident")
+        self.assertEqual(
+            listing.data["results"][0]["description"],
+            "The light has been out for a week.",
+        )
 
         status_response = self.client.patch(
             reverse("complaint-status-update", args=[complaint.id]),
@@ -122,6 +125,82 @@ class AccountAndComplaintFlowTests(APITestCase):
         self.assertEqual(status_response.status_code, 200)
         complaint.refresh_from_db()
         self.assertEqual(complaint.status, "review")
+
+    def test_complaint_list_supports_search_filters_and_pagination(self):
+        manager = User.objects.create_user(username="filtermanager", password="ManagerPassword!83")
+        UserProfile.objects.create(user=manager, role="manager")
+        Complaint.objects.create(
+            resident=manager,
+            title="Broken streetlight",
+            description="The lamp is dark.",
+            category="lighting",
+            address="Oak Street",
+        )
+        Complaint.objects.create(
+            resident=manager,
+            title="Overflowing bin",
+            description="Needs collection.",
+            category="waste",
+            address="Central Park",
+        )
+        self.client.force_authenticate(user=manager)
+
+        response = self.client.get(
+            reverse("complaint-list-create"),
+            {"search": "lamp", "category": "lighting", "page_size": 1},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["title"], "Broken streetlight")
+
+    def test_complaint_summary_is_manager_only_and_counts_categories(self):
+        resident = User.objects.create_user(username="summaryresident", password="ResidentPassword!83")
+        Complaint.objects.create(
+            resident=resident,
+            title="Broken streetlight",
+            description="The lamp is dark.",
+            category="lighting",
+            address="Oak Street",
+            latitude="40.712800",
+            longitude="-74.006000",
+        )
+
+        self.client.force_authenticate(user=resident)
+        self.assertEqual(
+            self.client.get(reverse("complaint-summary")).status_code,
+            403,
+        )
+
+        manager = User.objects.create_user(username="summarymanager", password="ManagerPassword!83")
+        UserProfile.objects.create(user=manager, role="manager")
+        self.client.force_authenticate(user=manager)
+        response = self.client.get(reverse("complaint-summary"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total"], 1)
+        self.assertEqual(response.data["by_status"], {"new": 1})
+        self.assertEqual(response.data["by_category"], {"lighting": 1})
+
+    def test_complaint_coordinates_must_be_submitted_as_a_pair(self):
+        resident = User.objects.create_user(username="locationresident", password="ResidentPassword!83")
+        self.client.force_authenticate(user=resident)
+
+        response = self.client.post(
+            reverse("complaint-list-create"),
+            {
+                "title": "Damaged sidewalk",
+                "description": "A paving stone is loose.",
+                "category": "roads",
+                "address": "Oak Street",
+                "latitude": "40.712800",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Provide both latitude and longitude", str(response.data))
 
     def test_staff_account_is_recognized_as_admin_with_resident_profile(self):
         admin = User.objects.create_user(
@@ -148,10 +227,9 @@ class AccountAndComplaintFlowTests(APITestCase):
             address="Park entrance",
         )
         self.client.force_authenticate(user=resident)
-
         listing = self.client.get(reverse("complaint-list-create"))
         self.assertEqual(listing.status_code, 200)
-        self.assertEqual(len(listing.data), 0)
+        self.assertEqual(len(listing.data["results"]), 0)
 
         status_response = self.client.patch(
             reverse("complaint-status-update", args=[complaint.id]),

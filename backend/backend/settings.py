@@ -28,7 +28,7 @@ def env_list(name, default=()):
     return [value.strip() for value in os.environ.get(name, ",".join(default)).split(",") if value.strip()]
 
 
-DEPLOYMENT_ENV = os.environ.get("DJANGO_ENV", "production").strip().lower()
+DEPLOYMENT_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
 if DEPLOYMENT_ENV not in {"development", "production"}:
     raise ImproperlyConfigured("DJANGO_ENV must be either development or production.")
 DEBUG = env_bool("DJANGO_DEBUG", DEPLOYMENT_ENV == "development")
