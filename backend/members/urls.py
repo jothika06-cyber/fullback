@@ -16,6 +16,6 @@ urlpatterns = [
     path("api/register/", views.RegistrationView.as_view(), name="register"),
     path("api/me/", views.CurrentUserView.as_view(), name="current-user"),
     path("api/complaints/<int:complaint_id>/status/",views.ComplaintStatusUpdateView.as_view(),
-    name="complaint-status-update",),
+    name="complaint-status-update",)
 ]
 # python manage.py shell -c "from django.contrib.auth import get_user_model; print(list(get_user_model().objects.values_list('username', 'is_active')))"
