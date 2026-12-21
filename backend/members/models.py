@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -34,21 +33,6 @@ class Complaint(models.Model):
     title = models.CharField(max_length=140)
     description = models.TextField()
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
-    address = models.CharField(max_length=255)
-    latitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        blank=True,
-        null=True,
-        validators=[MinValueValidator(-90), MaxValueValidator(90)],
-    )
-    longitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        blank=True,
-        null=True,
-        validators=[MinValueValidator(-180), MaxValueValidator(180)],
-    )
     photo = models.ImageField(upload_to="complaint_photos/", blank=True, null=True)
     status = models.CharField(
         max_length=20,

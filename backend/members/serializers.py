@@ -15,16 +15,6 @@ class ComplaintSerializer(serializers.ModelSerializer):   #handling input and ou
         model = Complaint
         fields = "__all__"
 
-    def validate(self, attrs):
-        latitude = attrs.get("latitude")
-        longitude = attrs.get("longitude")
-        if (latitude is None) != (longitude is None):
-            raise serializers.ValidationError(
-                "Provide both latitude and longitude, or leave both blank."
-            )
-        return attrs
-
-
 class RegistrationSerializer(serializers.ModelSerializer): #handling input and output for User model during registration
     password = serializers.CharField(write_only=True, validators=[password_validation.validate_password])
 

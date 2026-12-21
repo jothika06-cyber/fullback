@@ -35,7 +35,6 @@ class AccountAndComplaintFlowTests(APITestCase):
                     title="Broken streetlight",
                     description="The light has been out for a week.",
                     category="lighting",
-                    address="12 Main Street",
                     photo=SimpleUploadedFile(
                         "streetlight.png",
                         image_data,
@@ -105,7 +104,6 @@ class AccountAndComplaintFlowTests(APITestCase):
             title="Broken streetlight",
             description="The light has been out for a week.",
             category="lighting",
-            address="12 Main Street",
         )
         self.client.force_authenticate(user=admin)
 
@@ -134,14 +132,12 @@ class AccountAndComplaintFlowTests(APITestCase):
             title="Broken streetlight",
             description="The lamp is dark.",
             category="lighting",
-            address="Oak Street",
         )
         Complaint.objects.create(
             resident=manager,
             title="Overflowing bin",
             description="Needs collection.",
             category="waste",
-            address="Central Park",
         )
         self.client.force_authenticate(user=manager)
 
@@ -162,9 +158,6 @@ class AccountAndComplaintFlowTests(APITestCase):
             title="Broken streetlight",
             description="The lamp is dark.",
             category="lighting",
-            address="Oak Street",
-            latitude="40.712800",
-            longitude="-74.006000",
         )
 
         self.client.force_authenticate(user=resident)
@@ -183,7 +176,7 @@ class AccountAndComplaintFlowTests(APITestCase):
         self.assertEqual(response.data["by_status"], {"new": 1})
         self.assertEqual(response.data["by_category"], {"lighting": 1})
 
-    def test_complaint_coordinates_must_be_submitted_as_a_pair(self):
+    def test_complaint_can_be_submitted_without_location_fields(self):
         resident = User.objects.create_user(username="locationresident", password="ResidentPassword!83")
         self.client.force_authenticate(user=resident)
 
@@ -193,14 +186,13 @@ class AccountAndComplaintFlowTests(APITestCase):
                 "title": "Damaged sidewalk",
                 "description": "A paving stone is loose.",
                 "category": "roads",
-                "address": "Oak Street",
-                "latitude": "40.712800",
             },
             format="multipart",
         )
 
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("Provide both latitude and longitude", str(response.data))
+        self.assertEqual(response.status_code, 201)
+        complaint = Complaint.objects.get(title="Damaged sidewalk")
+        self.assertFalse(hasattr(complaint, "address"))
 
     def test_staff_account_is_recognized_as_admin_with_resident_profile(self):
         admin = User.objects.create_user(
@@ -224,7 +216,6 @@ class AccountAndComplaintFlowTests(APITestCase):
             title="Overflowing bin",
             description="The public bin is full.",
             category="waste",
-            address="Park entrance",
         )
         self.client.force_authenticate(user=resident)
         listing = self.client.get(reverse("complaint-list-create"))

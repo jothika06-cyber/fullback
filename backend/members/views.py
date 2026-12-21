@@ -60,7 +60,6 @@ class ComplaintListCreateView(generics.ListCreateAPIView):
             complaints = complaints.filter(
                 Q(title__icontains=search)
                 | Q(description__icontains=search)
-                | Q(address__icontains=search)
             )
 
         allowed_orderings = {
