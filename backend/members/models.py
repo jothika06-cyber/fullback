@@ -33,6 +33,7 @@ class Complaint(models.Model):
     title = models.CharField(max_length=140)
     description = models.TextField()
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    address = models.CharField(max_length=255)
     photo = models.ImageField(upload_to="complaint_photos/", blank=True, null=True)
     status = models.CharField(
         max_length=20,

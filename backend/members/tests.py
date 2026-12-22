@@ -176,7 +176,7 @@ class AccountAndComplaintFlowTests(APITestCase):
         self.assertEqual(response.data["by_status"], {"new": 1})
         self.assertEqual(response.data["by_category"], {"lighting": 1})
 
-    def test_complaint_can_be_submitted_without_location_fields(self):
+    def test_complaint_can_be_submitted_with_an_address(self):
         resident = User.objects.create_user(username="locationresident", password="ResidentPassword!83")
         self.client.force_authenticate(user=resident)
 
@@ -186,13 +186,15 @@ class AccountAndComplaintFlowTests(APITestCase):
                 "title": "Damaged sidewalk",
                 "description": "A paving stone is loose.",
                 "category": "roads",
+                "address": "12 Civic Street",
             },
             format="multipart",
         )
 
         self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["address"], "12 Civic Street")
         complaint = Complaint.objects.get(title="Damaged sidewalk")
-        self.assertFalse(hasattr(complaint, "address"))
+        self.assertEqual(complaint.address, "12 Civic Street")
 
     def test_staff_account_is_recognized_as_admin_with_resident_profile(self):
         admin = User.objects.create_user(
