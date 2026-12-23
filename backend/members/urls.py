@@ -7,8 +7,7 @@ urlpatterns = [
     path(
         "media/complaint_photos/<path:photo_path>",
         views.ComplaintPhotoView.as_view(),
-        name="complaint-photo",
-    ),
+        name="complaint-photo",),
     path("api/complaints/", views.ComplaintListCreateView.as_view(), name="complaint-list-create"),
     path("api/complaints/summary/", views.ComplaintSummaryView.as_view(), name="complaint-summary"),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
